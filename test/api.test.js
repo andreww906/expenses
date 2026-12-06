@@ -77,12 +77,24 @@ test('utente: niente accesso all\'amministrazione', async () => {
   assert.equal((await anon('GET', '/api/expenses/mine')).status, 401);
 });
 
-test('utente: può annullare solo le proprie spese recenti', async () => {
+test('utente: modifica ed elimina solo le proprie spese', async () => {
   const bru = (await bruno('GET', '/api/expenses/mine')).data.expenses[0];
   assert.equal((await anna('DELETE', `/api/expenses/${bru.id}`)).status, 403);
+  assert.equal((await anna('PATCH', `/api/expenses/${bru.id}`, { amount_cents: 1 })).status, 403);
   const cats = (await anna('GET', '/api/categories')).data.categories;
   const e = (await anna('POST', '/api/expenses', { amount_cents: 100, category_id: cats[0].id })).data.expense;
+  const up = await anna('PATCH', `/api/expenses/${e.id}`, { amount_cents: 2550, category_id: cats[3].id, note: 'corretta' });
+  assert.equal(up.status, 200);
+  assert.equal(up.data.expense.amount_cents, 2550); assert.equal(up.data.expense.category.id, cats[3].id); assert.equal(up.data.expense.note, 'corretta');
+  assert.equal((await anna('PATCH', `/api/expenses/${e.id}`, { amount_cents: -5 })).status, 400);
+  assert.equal((await anna('PATCH', `/api/expenses/${e.id}`, { category_id: 9999 })).status, 400);
+  // anche una spesa vecchia si può modificare ed eliminare
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(path.join(dir, 'spese.db'));
+  db.prepare('UPDATE expenses SET created_at = ? WHERE id = ?').run(Date.now() - 30 * 864e5, e.id); db.close();
+  assert.equal((await anna('PATCH', `/api/expenses/${e.id}`, { amount_cents: 100 })).status, 200);
   assert.equal((await anna('DELETE', `/api/expenses/${e.id}`)).status, 200);
+  assert.equal((await anna('DELETE', `/api/expenses/${e.id}`)).status, 404);
 });
 
 test('amministratore: riepilogo per categoria e utente', async () => {

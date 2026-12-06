@@ -1,5 +1,5 @@
 // Schermate dell'utente: accesso, importo, categoria, conferma, "le mie spese".
-import { state, api, esc, money, time, buzz, toast, monthKey, shiftMonth, monthLabel, dayLabel, todayKey } from './core.js';
+import { state, api, esc, money, time, buzz, toast, ask, monthKey, shiftMonth, monthLabel, dayLabel, todayKey } from './core.js';
 import { svg, UI, catIcon } from './icons.js';
 
 const root = () => document.getElementById('root');
@@ -61,28 +61,47 @@ export function showLogin(setup = false) {
   });
 }
 
+// Modifica di una spesa esistente: quando "edit" è valorizzato, importo, categoria e nota
+// salvano su quella spesa invece di crearne una nuova.
+let edit = null;
+const setAmount = (c) => { amount.int = c >= 100 ? String(Math.floor(c / 100)) : ''; amount.dec = c % 100 ? String(c % 100).padStart(2, '0') : null; };
+async function saveEdit(body, msg) {
+  try {
+    const r = await api(`/api/expenses/${edit.id}`, { method: 'PATCH', body });
+    edit = r.expense; toast(msg); showEdit();
+  } catch (ex) { toast(ex.message, true); }
+}
+
 // ---------- importo ----------
 export function showAmount() {
+  if (location.hash !== '#mie') edit = null; // la modifica avviene solo da "Le mie spese"
   const u = state.user;
   show('amount', `<section class="scr">
-    <div class="top">
+    ${edit ? `<div class="top"><button class="round" id="back" aria-label="Indietro">${svg(UI.back)}</button><span class="catamt">Modifica importo</span></div>`
+    : `<div class="top">
       <div class="hello">Ciao ${esc(u.name)}<small id="today">&nbsp;</small></div>
       <div class="pills">
         ${u.role === 'admin' ? `<a class="pill" href="#admin">${svg(UI.chart)}Dashboard</a>` : ''}
         <a class="pill" href="#mie">${svg(UI.list)}Le mie spese</a>
       </div>
-    </div>
+    </div>`}
     <div class="disp"><div class="lbl">Importo</div><div class="amt" id="amt" aria-live="polite">${amtHTML()}</div></div>
     <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'del'].map((k) =>
       `<button data-k="${k}" aria-label="${k === 'del' ? 'Cancella' : k}">${k === 'del' ? svg(UI.del) : k}</button>`).join('')}</div>
-    <button class="go" id="next" ${cents() ? '' : 'disabled'}>Avanti</button>
+    <button class="go" id="next" ${cents() ? '' : 'disabled'}>${edit ? 'Salva importo' : 'Avanti'}</button>
   </section>`);
   root().querySelector('.keys').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) key(b.dataset.k); });
-  document.getElementById('next').addEventListener('click', () => cents() && showCategory());
+  document.getElementById('next').addEventListener('click', amountNext);
+  if (edit) { document.getElementById('back').addEventListener('click', showEdit); return; }
   api('/api/expenses/mine').then((r) => {
     const t = r.expenses.filter((x) => x.day === todayKey()).reduce((a, x) => a + x.amount_cents, 0);
     const el = document.getElementById('today'); if (el) el.textContent = `Oggi ${money(t)} · mese ${money(r.total)}`;
   }).catch(() => {});
+}
+function amountNext() {
+  if (!cents()) return;
+  if (edit) saveEdit({ amount_cents: cents() }, 'Importo aggiornato');
+  else showCategory();
 }
 
 function key(k) {
@@ -102,17 +121,20 @@ function key(k) {
 async function showCategory() {
   try { state.categories = (await api('/api/categories')).categories; } catch (e) { if (!state.categories.length) return toast(e.message, true); }
   const cats = state.categories;
+  const cur = edit ? edit.category.id : null;
   show('category', `<section class="scr">
-    <div class="top"><button class="round" id="back" aria-label="Indietro">${svg(UI.back)}</button><span class="catamt">${money(cents())}</span></div>
+    <div class="top"><button class="round" id="back" aria-label="Indietro">${svg(UI.back)}</button>
+      <span class="catamt">${edit ? 'Modifica categoria' : money(cents())}</span></div>
     <div class="cats ${cats.length > 10 ? 'many' : ''}">${cats.map((c, i) =>
-      `<button class="cat" data-i="${i}" style="--c:${esc(c.color)}">${catIcon(c.icon)}<span>${esc(c.name)}</span></button>`).join('')}</div>
+      `<button class="cat ${c.id === cur ? 'cur' : ''}" data-i="${i}" style="--c:${esc(c.color)}" ${c.id === cur ? 'aria-current="true"' : ''}>${catIcon(c.icon)}<span>${esc(c.name)}</span></button>`).join('')}</div>
   </section>`);
-  document.getElementById('back').addEventListener('click', showAmount);
+  document.getElementById('back').addEventListener('click', edit ? showEdit : showAmount);
   let busy = false;
   root().querySelector('.cats').addEventListener('click', async (e) => {
     const b = e.target.closest('.cat'); if (!b || busy) return;
     busy = true; buzz();
     const c = cats[+b.dataset.i];
+    if (edit) return saveEdit({ category_id: c.id }, 'Categoria aggiornata');
     try {
       const r = await api('/api/expenses', { method: 'POST', body: { amount_cents: cents(), category_id: c.id } });
       last = r.expense; resetAmount(); showDone();
@@ -133,12 +155,11 @@ function showDone() {
   </div></section>`);
   document.getElementById('again').addEventListener('click', showAmount);
   document.getElementById('again').focus();
-  document.getElementById('note').addEventListener('click', showNote);
+  document.getElementById('note').addEventListener('click', () => showNote(e, showDone));
 }
 
-// ---------- nota ----------
-function showNote() {
-  const e = last;
+// ---------- nota (per la spesa appena inserita o per quella in modifica) ----------
+function showNote(e, back) {
   show('note', `<section class="scr">
     <div class="top"><button class="round" id="back" aria-label="Indietro">${svg(UI.back)}</button>
       <span class="catamt">${money(e.amount_cents)} · ${esc(e.category.name)}</span></div>
@@ -153,19 +174,48 @@ function showNote() {
   const upd = () => { cnt.textContent = `${ta.value.length}/200`; };
   upd(); ta.addEventListener('input', upd);
   ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-  document.getElementById('back').addEventListener('click', showDone);
+  document.getElementById('back').addEventListener('click', back);
   let busy = false;
   document.getElementById('nf').addEventListener('submit', async (ev) => {
     ev.preventDefault(); if (busy) return; busy = true;
     try {
-      const r = await api(`/api/expenses/${e.id}/note`, { method: 'PUT', body: { note: ta.value } });
-      e.note = r.note; toast(r.note ? 'Nota salvata' : 'Nota rimossa'); showDone();
+      const r = await api(`/api/expenses/${e.id}`, { method: 'PATCH', body: { note: ta.value } });
+      e.note = r.expense.note; toast(e.note ? 'Nota salvata' : 'Nota rimossa'); back();
     } catch (ex) { busy = false; toast(ex.message, true); }
+  });
+}
+
+// ---------- scheda di una spesa (modifica / elimina) ----------
+function showEdit() {
+  const e = edit;
+  resetAmount(); // l'importo della tastiera non deve restare quello della spesa modificata
+  show('edit', `<section class="scr"><div class="top"><button class="round" id="back" aria-label="Torna a Le mie spese">${svg(UI.back)}</button>
+      <span class="hello">${esc(dayLabel(e.day))}, ${time(e.created_at)}</span></div>
+    <div class="editbox">
+      <div class="big">${money(e.amount_cents)}</div>
+      <div class="editcat" style="--c:${esc(e.category.color)}">${catIcon(e.category.icon)}<span>${esc(e.category.name)}</span></div>
+      ${e.note ? `<div class="notetxt">${esc(e.note)}</div>` : ''}
+      <div class="editbtns">
+        <button class="go alt" id="eamt">Cambia importo</button>
+        <button class="go alt" id="ecat">Cambia categoria</button>
+        <button class="go note" id="enote">${svg(UI.note)}${e.note ? 'Modifica nota' : 'Aggiungi nota'}</button>
+        <button class="go danger" id="edel">${svg(UI.trash)}Elimina spesa</button>
+      </div>
+    </div></section>`);
+  document.getElementById('back').addEventListener('click', () => { edit = null; showMine(); });
+  document.getElementById('eamt').addEventListener('click', () => { setAmount(e.amount_cents); showAmount(); });
+  document.getElementById('ecat').addEventListener('click', showCategory);
+  document.getElementById('enote').addEventListener('click', () => showNote(e, showEdit));
+  document.getElementById('edel').addEventListener('click', async () => {
+    if (!await ask('Eliminare la spesa?', `${money(e.amount_cents)} · ${e.category.name}. Non si potrà recuperare.`, 'Elimina')) return;
+    try { await api(`/api/expenses/${e.id}`, { method: 'DELETE' }); edit = null; toast('Spesa eliminata'); showMine(); }
+    catch (ex) { toast(ex.message, true); }
   });
 }
 
 // ---------- le mie spese ----------
 export async function showMine() {
+  edit = null;
   show('mine', `<div class="wrap"><div class="top" style="padding-inline:0">
       <a class="round" href="#nuova" aria-label="Torna all'inserimento">${svg(UI.back)}</a>
       <a class="pill" href="#nuova">${svg(UI.plus)}Nuova spesa</a></div>
@@ -185,22 +235,23 @@ export async function showMine() {
   if (view !== 'mine') return;
   const byDay = new Map();
   r.expenses.forEach((x) => { if (!byDay.has(x.day)) byDay.set(x.day, []); byDay.get(x.day).push(x); });
-  const recent = (x) => Date.now() - x.created_at < 9.5 * 60e3;
-  document.getElementById('mlist').innerHTML = `
+  const list = document.getElementById('mlist');
+  list.innerHTML = `
     <div class="hero">${money(r.total)}</div>
-    <div style="color:var(--muted)">${r.expenses.length} ${r.expenses.length === 1 ? 'spesa' : 'spese'} in ${esc(monthLabel(mineMonth))}</div>
+    <div style="color:var(--muted)">${r.expenses.length} ${r.expenses.length === 1 ? 'spesa' : 'spese'} in ${esc(monthLabel(mineMonth))}${r.expenses.length ? ' · tocca una spesa per modificarla' : ''}</div>
     ${r.expenses.length ? [...byDay].map(([day, xs]) => `
       <div class="dayh"><span>${esc(dayLabel(day))}</span><span>${money(xs.reduce((a, x) => a + x.amount_cents, 0))}</span></div>
-      <div class="rows">${xs.map((x) => `<div class="row">
+      <div class="rows">${xs.map((x) => `<button class="row" data-open="${x.id}">
         <div class="dot" style="--c:${esc(x.color)}">${catIcon(x.icon)}</div>
         <div class="t">${esc(x.category)}<small>${time(x.created_at)}${x.note ? ' · ' + esc(x.note) : ''}</small></div>
-        ${recent(x) ? `<button class="mini" data-del="${x.id}">Annulla</button>` : ''}
-        <div class="v">${money(x.amount_cents)}</div></div>`).join('')}</div>`).join('')
+        <div class="v">${money(x.amount_cents)}</div>${svg(UI.right, 'chev')}</button>`).join('')}</div>`).join('')
     : '<p class="empty">Nessuna spesa in questo mese.</p>'}`;
-  document.getElementById('mlist').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-del]'); if (!b) return;
-    try { await api(`/api/expenses/${b.dataset.del}`, { method: 'DELETE' }); toast('Spesa annullata'); showMine(); }
-    catch (ex) { toast(ex.message, true); }
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-open]'); if (!b) return;
+    const x = r.expenses.find((y) => y.id === +b.dataset.open);
+    edit = { id: x.id, amount_cents: x.amount_cents, created_at: x.created_at, day: x.day, note: x.note,
+      category: { id: x.category_id, name: x.category, color: x.color, icon: x.icon } };
+    showEdit();
   });
 }
 
@@ -211,10 +262,10 @@ document.addEventListener('keydown', (e) => {
     if (/^\d$/.test(e.key)) key(e.key);
     else if (e.key === ',' || e.key === '.') key(',');
     else if (e.key === 'Backspace') key('del');
-    else if (e.key === 'Enter' && cents()) { e.preventDefault(); showCategory(); }
+    else if (e.key === 'Enter' && cents()) { e.preventDefault(); amountNext(); }
   } else if (view === 'category') {
     const n = +e.key;
     if (n >= 1 && n <= 9) root().querySelector(`.cat[data-i="${n - 1}"]`)?.click();
-    else if (e.key === 'Escape' || e.key === 'Backspace') showAmount();
+    else if (e.key === 'Escape' || e.key === 'Backspace') (edit ? showEdit : showAmount)();
   }
 });

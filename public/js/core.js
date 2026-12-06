@@ -50,7 +50,7 @@ export function ask(title, text, okLabel = 'Conferma', danger = true) {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="acts">
-      <button class="btn" value="no">Annulla</button><button class="btn ${danger ? 'dark' : 'pri'}" value="ok">${esc(okLabel)}</button></div>`;
+      <button class="btn" value="no">Annulla</button><button class="btn ${danger ? 'red' : 'pri'}" value="ok">${esc(okLabel)}</button></div>`;
     document.body.append(d);
     d.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) d.close(b.value); });
     d.addEventListener('close', () => { resolve(d.returnValue === 'ok'); d.remove(); });

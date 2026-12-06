@@ -81,6 +81,20 @@ svg{display:block}
 .cnt{text-align:right;color:var(--muted);font-size:14px}
 .notebox .go{margin:6px 0 16px}
 .tnote{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.go.alt{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.go.alt:active{background:var(--soft)}
+.go.danger{background:#fde8ea;color:var(--danger)}
+.go.danger:active{background:#f9d0d5}
+.editbox{flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 16px 16px;width:100%;max-width:520px;margin:0 auto;overflow:auto}
+.editbox .big{font-size:clamp(46px,13vw,72px);font-weight:800;line-height:1.05}
+.editcat{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:16px;background:color-mix(in srgb,var(--c) 14%,#fff);font-weight:700;font-size:18px}
+.editcat svg{width:24px;height:24px;color:color-mix(in srgb,var(--c) 85%,#000)}
+.editbtns{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:auto;padding-top:12px}
+.editbtns .go{margin:0;height:clamp(60px,9dvh,80px);font-size:21px}
+.cat.cur{outline:3px solid var(--ink);outline-offset:-3px}
+button.row{width:100%;text-align:left;background:none;font:inherit;color:inherit}
+button.row:active{background:var(--soft)}
+.row .chev{width:18px;height:18px;color:var(--muted);flex:none}
 .link{color:var(--muted);font-weight:700;text-decoration:underline;padding:12px;min-height:44px}
 
 /* ---------- le mie spese ---------- */
@@ -129,6 +143,7 @@ svg{display:block}
 .btn.pri{background:var(--go);color:var(--go-ink);box-shadow:none}
 .btn.dark{background:var(--ink);color:#fff;box-shadow:none}
 .btn.warn{color:var(--danger)}
+.btn.red{background:var(--danger);color:#fff;box-shadow:none}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr))}
 .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
