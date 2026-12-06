@@ -1,0 +1,12 @@
+{
+  "name": "spese",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Webapp per il controllo delle spese con login a sola password",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  }
+}
