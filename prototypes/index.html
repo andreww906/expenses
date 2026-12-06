@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Spese prototipi UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@500;700&family=Figtree:wght@500;700;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE   tool da tasca: zero parole, solo numeri enormi e un tocco per categoria
+   IDEA    un registratore di cassa: si batte l'importo, si preme il reparto, scontrino
+   PICTURE il tastierino stesso, a schermo pieno; poi la griglia dei reparti
+   COLOUR  A notte (antracite + verde menta), B metro (bianco + linee colorate), C blocchi pieni
+   TYPE    A Manrope, B Figtree 800, C Archivo largo; cifre tabellari ovunque */
+:root{color-scheme:light dark;--barbg:light-dark(#fff,#111);--barink:light-dark(#111,#eee);--barline:light-dark(#e4e4e4,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--barbg);overflow:hidden;font:16px/1.4 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
+svg{display:block}
+
+/* barra di scelta variante (solo prototipo) */
+#bar{height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;background:var(--barbg);color:var(--barink);border-bottom:1px solid var(--barline)}
+#bar b{font-size:14px;margin-right:auto;white-space:nowrap}
+#bar button{min-width:44px;height:38px;padding:0 12px;white-space:nowrap;border-radius:19px;font-size:14px;font-weight:700;border:1px solid var(--barline)}
+#bar button[aria-pressed=true]{background:var(--barink);color:var(--barbg);border-color:var(--barink)}
+
+#app{height:calc(100dvh - 52px - env(safe-area-inset-top));display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);overflow:hidden;font-variant-numeric:tabular-nums}
+.scr{flex:1;display:flex;flex-direction:column;min-height:0;animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.scr{animation:none}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;min-height:60px;font-size:15px}
+.top .ic{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
+.disp{flex:0 0 auto;padding:4px 20px 18px;text-align:right}
+.disp .lbl{font-size:15px;opacity:.65}
+.amt{font-size:clamp(56px,17vw,108px);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.amt .g{opacity:.3}.amt .cur{font-size:.45em;margin-right:.15em;opacity:.6;vertical-align:.35em}
+.keys{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0}
+.keys button{font-size:clamp(30px,9vw,44px);display:grid;place-items:center}
+.go{flex:0 0 auto;height:clamp(68px,11dvh,96px);font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+.go:disabled{opacity:.35;cursor:default}
+.cats{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0}
+.cat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:700}
+.cat svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.login{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:24px;max-width:520px;width:100%;margin:0 auto}
+.login h1{margin:0;font-size:48px;line-height:1.05}
+.login p{margin:0;font-size:16px;opacity:.7}
+.pw{width:100%;height:84px;font:inherit;font-size:30px;text-align:center;letter-spacing:.2em;border-radius:20px;padding:0 16px}
+.login .go{border-radius:20px}
+.hint{font-size:13px!important;opacity:.55!important;text-align:center}
+.err{color:#e4002b;font-weight:700;min-height:1.4em;text-align:center}
+.done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.done .ok{width:120px;height:120px;border-radius:50%;display:grid;place-items:center}
+.done .ok svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.done .big{font-size:clamp(44px,13vw,72px);line-height:1.05;font-weight:800}
+.done .sub{font-size:19px;opacity:.75}
+.log{list-style:none;margin:8px 0 0;padding:0;width:min(100%,380px);font-size:16px;max-height:24dvh;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.done .go{width:min(100%,380px);margin-top:10px}
+
+/* ---------- A · Notte: scuro, tasti tondi ---------- */
+.A{background:#121417;color:#f2f3f5;font-family:Manrope,system-ui,sans-serif}
+.A .amt{font-weight:800;letter-spacing:-.02em}
+.A .keys{gap:12px;padding:0 16px 12px}
+.A .keys button{background:#1f2328;border-radius:28px;font-weight:700}
+.A .keys button:active{background:#2e343b;transform:scale(.97)}
+.A .go{margin:0 16px 16px;border-radius:28px;background:#5ef0b0;color:#08291c}
+.A .top .ic{background:#1f2328}
+.A .cats{gap:12px;padding:0 16px 16px}
+.A .cat{border-radius:28px;background:color-mix(in srgb,var(--c) 16%,#1a1d21);color:color-mix(in srgb,var(--c) 70%,#fff)}
+.A .cat span{color:#f2f3f5}
+.A .cat:active{transform:scale(.97)}
+.A .pw{background:#1f2328;border:2px solid #2e343b;color:#fff}
+.A .done .ok{background:#5ef0b0;color:#08291c}
+
+/* ---------- B · Metro: bianco, linee colorate ---------- */
+.B{background:#fff;color:#0e1116;font-family:Figtree,system-ui,sans-serif}
+.B .amt{font-weight:800}
+.B .disp{border-bottom:6px solid #0e1116;margin:0 16px;padding-inline:0}
+.B .keys button{font-weight:700;border-right:1px solid #e3e5e8;border-bottom:1px solid #e3e5e8}
+.B .keys button:nth-child(3n){border-right:0}
+.B .keys button:active{background:#f0f2f5}
+.B .go{background:#0a5cff;color:#fff}
+.B .top .ic{border:2px solid #0e1116}
+.B .cats{grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+.B .cat{flex-direction:row;justify-content:flex-start;gap:18px;padding:0 20px;font-size:22px;font-weight:800;border-bottom:1px solid #e3e5e8;position:relative}
+.B .cat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--c)}
+.B .cat svg{width:38px;height:38px;color:var(--c);margin-left:8px}
+.B .cat:active{background:#f0f2f5}
+.B .pw{background:#fff;border:3px solid #0e1116;color:#0e1116;border-radius:0}
+.B .login .go{border-radius:0}
+.B .login h1{font-weight:800;border-left:10px solid #e6261f;padding-left:14px}
+.B .done .ok{background:#00a05a;color:#fff}
+.B .done .go{border-radius:0}
+
+/* ---------- C · Blocchi: colore pieno, tasti da bordo a bordo ---------- */
+.C{background:#ffd400;color:#111;font-family:Archivo,system-ui,sans-serif}
+.C .amt{font-weight:800;font-stretch:112%;font-variation-settings:"wdth" 112}
+.C .top{font-weight:700}
+.C .keys{background:#111;gap:2px;padding-top:2px}
+.C .keys button{background:#ffd400;font-weight:800;font-stretch:112%}
+.C .keys button:active{background:#111;color:#ffd400}
+.C .go{background:#111;color:#ffd400;font-stretch:112%}
+.C .top .ic{background:#111;color:#ffd400}
+.C .cats{gap:0}
+.C .cat{background:var(--c);color:var(--t,#fff);font-size:21px;font-weight:800;font-stretch:112%}
+.C .cat svg{width:52px;height:52px;stroke-width:2.4}
+.C .cat:active{filter:brightness(.85)}
+.C .pw{background:#fff;border:0;border-radius:0;color:#111}
+.C .login .go,.C .done .go{border-radius:0}
+.C .login h1{font-stretch:112%;font-variation-settings:"wdth" 112;font-size:56px}
+.C .done .ok{background:#111;color:#ffd400}
+.C.cat-scr{background:#111;color:#fff}
+</style>
+</head>
+<body>
+<div id="bar" role="toolbar" aria-label="Scegli lo stile">
+  <b>Stile</b>
+  <button data-v="A" aria-pressed="false">A Notte</button>
+  <button data-v="B" aria-pressed="false">B Metro</button>
+  <button data-v="C" aria-pressed="false">C Blocchi</button>
+</div>
+<main id="app" class="A"></main>
+
+<script>
+{
+const CATS=[
+ {n:'Spesa',c:'#00a05a',i:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6"/>'},
+ {n:'Ristorante',c:'#e6261f',i:'<path d="M7 2v20M4 2v6a3 3 0 0 0 6 0V2M17 22V2c-2.5 1-4 4-4 8h4"/>'},
+ {n:'Trasporti',c:'#0a5cff',i:'<path d="M3 16v-4l2-5h14l2 5v4zM3 16v3h3v-3M18 16v3h3v-3"/><circle cx="7.5" cy="12.5" r=".8"/><circle cx="16.5" cy="12.5" r=".8"/>'},
+ {n:'Casa',c:'#ff7a00',i:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'},
+ {n:'Svago',c:'#8a3ffc',i:'<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.4l-5.5 3 1-6.3L3 9.7l6.2-.9z"/>'},
+ {n:'Salute',c:'#e0187a',i:'<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>'},
+ {n:'Shopping',c:'#00a3b4',i:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>'},
+ {n:'Altro',c:'#5b6470',i:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'}
+];
+const BACK='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+const DEL='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-5 5M12 9l5 5"/></svg>';
+const OUT='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>';
+
+const app=document.getElementById('app');
+const st={v:'A',screen:'login',user:'',int:'',dec:null,log:[]};
+try{const s=localStorage.getItem('spese-proto-v');if('ABC'.includes(s)&&s)st.v=s}catch(e){}
+
+const cents=()=>(+st.int||0)*100+(st.dec===null?0:+(st.dec+'00').slice(0,2));
+const fmt=c=>(c/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const grp=s=>(s||'0').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const todayTot=()=>st.log.reduce((a,x)=>a+x.c,0);
+
+function amtHTML(){
+  const i=grp(st.int);
+  const tail=st.dec===null?'<span class="g">,00</span>':','+st.dec+'<span class="g">'+'0'.repeat(2-st.dec.length)+'</span>';
+  return '<span class="cur">€</span>'+i+tail;
+}
+
+const views={
+login:()=>`<section class="scr"><form class="login" id="lf" autocomplete="off">
+  <h1>Spese</h1>
+  <p>Inserisci la tua password per entrare.</p>
+  <input class="pw" id="pw" type="password" inputmode="text" placeholder="••••" aria-label="Password" autocomplete="current-password">
+  <div class="err" id="err" role="alert"></div>
+  <button class="go" type="submit">Entra</button>
+  <p class="hint">Prototipo: qualsiasi password di almeno 4 caratteri entra.</p>
+</form></section>`,
+amount:()=>`<section class="scr">
+  <div class="top"><span>Ciao, ${esc(st.user)} · oggi € ${fmt(todayTot())}</span><button class="ic" data-a="logout" aria-label="Esci">${OUT}</button></div>
+  <div class="disp"><div class="lbl">Importo</div><div class="amt" id="amt" aria-live="polite">${amtHTML()}</div></div>
+  <div class="keys">${['1','2','3','4','5','6','7','8','9',',','0','del'].map(k=>`<button data-k="${k}" aria-label="${k==='del'?'Cancella':k}">${k==='del'?DEL:k}</button>`).join('')}</div>
+  <button class="go" id="next" data-a="next" ${cents()?'':'disabled'}>Avanti</button>
+</section>`,
+category:()=>`<section class="scr">
+  <div class="top"><button class="ic" data-a="back" aria-label="Indietro">${BACK}</button><span style="font-size:26px;font-weight:800">€ ${fmt(cents())}</span></div>
+  <div class="cats">${CATS.map((c,i)=>`<button class="cat" data-c="${i}" style="--c:${c.c}"><svg viewBox="0 0 24 24" aria-hidden="true">${c.i}</svg><span>${c.n}</span></button>`).join('')}</div>
+</section>`,
+done:()=>{const l=st.log[st.log.length-1];return `<section class="scr"><div class="done">
+  <div class="ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+  <div class="big">€ ${fmt(l.c)}</div>
+  <div class="sub">${esc(l.cat)} · salvata alle ${l.t}</div>
+  <ul class="log">${st.log.slice().reverse().map(x=>`<li><span>${x.t} · ${esc(x.cat)}</span><b>€ ${fmt(x.c)}</b></li>`).join('')}<li><span>Totale oggi</span><b>€ ${fmt(todayTot())}</b></li></ul>
+  <button class="go" data-a="again">Nuova spesa</button>
+</div></section>`}
+};
+
+function render(){
+  app.className=st.v+(st.screen==='category'?' cat-scr':'');
+  app.innerHTML=views[st.screen]();
+  document.querySelectorAll('#bar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.v));
+  if(st.screen==='login'){const p=document.getElementById('pw');p.focus({preventScroll:true})}
+}
+function updAmt(){document.getElementById('amt').innerHTML=amtHTML();document.getElementById('next').disabled=!cents()}
+
+function key(k){
+  if(st.screen!=='amount')return;
+  if(k==='del'){if(st.dec!==null){st.dec.length?st.dec=st.dec.slice(0,-1):st.dec=null}else st.int=st.int.slice(0,-1)}
+  else if(k===','){if(st.dec===null)st.dec=''}
+  else if(st.dec!==null){if(st.dec.length<2)st.dec+=k}
+  else if(st.int.length<6){st.int=(st.int+k).replace(/^0+(?=\d)/,'');if(st.int==='0')st.int=''}
+  buzz();updAmt();
+}
+function go(s){st.screen=s;render()}
+
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k)return key(b.dataset.k);
+  if(b.dataset.c){const c=CATS[+b.dataset.c],d=new Date();buzz();
+    st.log.push({c:cents(),cat:c.n,t:d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})});
+    st.int='';st.dec=null;return go('done')}
+  const a=b.dataset.a;
+  if(a==='next'&&cents())go('category');
+  else if(a==='back')go('amount');
+  else if(a==='again')go('amount');
+  else if(a==='logout'){st.user='';st.int='';st.dec=null;go('login')}
+});
+app.addEventListener('submit',e=>{
+  e.preventDefault();const v=document.getElementById('pw').value.trim();
+  if(v.length<4){document.getElementById('err').textContent='Password troppo corta';return}
+  st.user='utente '+(v.length%9+1);go('amount');
+});
+document.getElementById('bar').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;st.v=b.dataset.v;
+  try{localStorage.setItem('spese-proto-v',st.v)}catch(err){}
+  render();
+});
+document.addEventListener('keydown',e=>{
+  if(st.screen==='amount'){
+    if(/^\d$/.test(e.key))key(e.key);
+    else if(e.key===','||e.key==='.')key(',');
+    else if(e.key==='Backspace')key('del');
+    else if(e.key==='Enter'&&cents())go('category');
+  }else if(st.screen==='category'){
+    const n=+e.key;if(n>=1&&n<=CATS.length)app.querySelector(`[data-c="${n-1}"]`).click();
+    else if(e.key==='Escape'||e.key==='Backspace')go('amount');
+  }else if(st.screen==='done'&&e.key==='Enter')go('amount');
+});
+render();
+}
+</script>
+</body>
+</html>
