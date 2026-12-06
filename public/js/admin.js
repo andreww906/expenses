@@ -136,7 +136,7 @@ async function users() {
   <div class="card c12"><h3>Nuovo utente</h3>
     <form class="form" id="nu" autocomplete="off">
       <label>Nome<input class="in" id="nun" maxlength="60" required></label>
-      <label>Password<span class="pwrow"><input class="in" id="nup" required minlength="6"><button type="button" class="btn" id="gen">Genera</button></span></label>
+      <label>Password<span class="pwrow"><input class="in" id="nup" required minlength="4"><button type="button" class="btn" id="gen">Genera</button></span></label>
       <label>Ruolo<select class="in" id="nur"><option value="user">Utente (solo inserimento)</option><option value="admin">Amministratore</option></select></label>
       <button class="btn pri" type="submit" style="height:48px">${svg(UI.plus)}Crea utente</button>
     </form>

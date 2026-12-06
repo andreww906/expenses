@@ -32,7 +32,7 @@ export function showLogin(setup = false) {
     ${setup
       ? `<p>Primo avvio: crea l'account amministratore.</p>
          <input class="field sm" id="nm" placeholder="Il tuo nome" aria-label="Nome" maxlength="60" autocomplete="name">
-         <input class="field sm" id="pw" type="password" placeholder="Password (min. 6 caratteri)" aria-label="Password" autocomplete="new-password">
+         <input class="field sm" id="pw" type="password" placeholder="Password (min. 4 caratteri)" aria-label="Password" autocomplete="new-password">
          <input class="field sm" id="pw2" type="password" placeholder="Ripeti la password" aria-label="Ripeti la password" autocomplete="new-password">`
       : `<p>Inserisci la tua password.</p>
          <input class="field" id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">`}

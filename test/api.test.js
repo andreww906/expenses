@@ -36,7 +36,7 @@ const admin = client(), anna = client(), bruno = client(), anon = client();
 
 test('primo avvio: crea amministratore una sola volta', async () => {
   assert.equal((await anon('GET', '/api/setup')).data.needed, true);
-  const r = await admin('POST', '/api/setup', { name: 'Andrea', password: 'admin-pass-1' });
+  const r = await admin('POST', '/api/setup', { name: 'Andrea', password: '1234' });
   assert.equal(r.status, 200); assert.equal(r.data.user.role, 'admin');
   assert.equal((await anon('POST', '/api/setup', { name: 'X', password: 'other-pass' })).status, 409);
   assert.equal((await anon('GET', '/api/setup')).data.needed, false);
@@ -48,6 +48,7 @@ test('password unica: non si possono creare due utenti con la stessa', async () 
   const dup = await admin('POST', '/api/admin/users', { name: 'Carlo', password: 'anna-secret' });
   assert.equal(dup.status, 400); assert.match(dup.data.error, /già usata/);
   assert.equal((await admin('POST', '/api/admin/users', { name: 'Corto', password: '123' })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/users', { name: 'Pin', password: '4821' })).status, 200);
 });
 
 test('login con sola password identifica l\'utente', async () => {
@@ -122,7 +123,7 @@ test('amministratore: disattivare un utente chiude la sua sessione', async () =>
 test('cambio password: la vecchia smette di funzionare', async () => {
   const users = (await admin('GET', '/api/admin/users')).data.users;
   const a = users.find((u) => u.name === 'Anna');
-  assert.equal((await admin('PATCH', `/api/admin/users/${a.id}`, { password: 'admin-pass-1' })).status, 400);
+  assert.equal((await admin('PATCH', `/api/admin/users/${a.id}`, { password: '1234' })).status, 400);
   assert.equal((await admin('PATCH', `/api/admin/users/${a.id}`, { password: 'anna-nuova' })).status, 200);
   assert.equal((await anon('POST', '/api/login', { password: 'anna-secret' })).status, 401);
   assert.equal((await anon('POST', '/api/login', { password: 'anna-nuova' })).status, 200);
