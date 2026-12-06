@@ -1,0 +1,17 @@
+services:
+  spese:
+    build: .
+    image: spese
+    container_name: spese
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      TZ_APP: Europe/Rome
+      # Metti "1" quando l'app è dietro HTTPS (reverse proxy).
+      SECURE_COOKIE: ""
+    volumes:
+      - spese-data:/data
+
+volumes:
+  spese-data:

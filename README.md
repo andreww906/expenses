@@ -32,6 +32,24 @@ Variabili d'ambiente:
 
 Fai il backup di tutta la cartella `DATA_DIR`: senza `secret.key` le password esistenti non funzionano più.
 
+## Docker
+
+```sh
+docker compose up -d --build     # http://localhost:3000
+```
+
+Il database e la chiave sono nel volume `spese-data` (montato in `/data`), quindi restano anche
+se il container viene ricreato o aggiornato. Per aggiornare l'app: `git pull && docker compose up -d --build`.
+
+Backup del volume:
+
+```sh
+docker run --rm -v spese_spese-data:/data -v "$PWD":/backup alpine tar czf /backup/spese-backup.tgz -C /data .
+```
+
+Se l'app è raggiungibile da Internet, mettila dietro un reverse proxy con HTTPS (Caddy, Nginx, Traefik)
+e imposta `SECURE_COOKIE: "1"` in `docker-compose.yml`.
+
 ## Login con sola password
 
 La password identifica l'utente, quindi ogni utente deve averne una diversa: l'app rifiuta una password
