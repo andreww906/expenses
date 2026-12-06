@@ -127,14 +127,40 @@ function showDone() {
     <div class="ok">${svg(UI.check)}</div>
     <div class="big">${money(e.amount_cents)}</div>
     <div class="sub">${esc(e.category.name)} · alle ${time(e.created_at)}</div>
+    ${e.note ? `<div class="notetxt">${esc(e.note)}</div>` : ''}
     <button class="go" id="again">Nuova spesa</button>
-    <button class="link" id="undo">Annulla questa spesa</button>
+    <button class="go note" id="note">${svg(UI.note)}${e.note ? 'Modifica nota' : 'Aggiungi nota'}</button>
   </div></section>`);
   document.getElementById('again').addEventListener('click', showAmount);
   document.getElementById('again').focus();
-  document.getElementById('undo').addEventListener('click', async () => {
-    try { await api(`/api/expenses/${e.id}`, { method: 'DELETE' }); toast('Spesa annullata'); showAmount(); }
-    catch (ex) { toast(ex.message, true); }
+  document.getElementById('note').addEventListener('click', showNote);
+}
+
+// ---------- nota ----------
+function showNote() {
+  const e = last;
+  show('note', `<section class="scr">
+    <div class="top"><button class="round" id="back" aria-label="Indietro">${svg(UI.back)}</button>
+      <span class="catamt">${money(e.amount_cents)} · ${esc(e.category.name)}</span></div>
+    <form class="notebox" id="nf" autocomplete="off">
+      <label for="nt" class="lbl">Nota</label>
+      <textarea id="nt" class="notearea" maxlength="200" rows="4" placeholder="Es. pizza con amici, bolletta luce…">${esc(e.note || '')}</textarea>
+      <div class="cnt" id="cnt"></div>
+      <button class="go note" type="submit">${svg(UI.check)}Salva nota</button>
+    </form>
+  </section>`);
+  const ta = document.getElementById('nt'), cnt = document.getElementById('cnt');
+  const upd = () => { cnt.textContent = `${ta.value.length}/200`; };
+  upd(); ta.addEventListener('input', upd);
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  document.getElementById('back').addEventListener('click', showDone);
+  let busy = false;
+  document.getElementById('nf').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); if (busy) return; busy = true;
+    try {
+      const r = await api(`/api/expenses/${e.id}/note`, { method: 'PUT', body: { note: ta.value } });
+      e.note = r.note; toast(r.note ? 'Nota salvata' : 'Nota rimossa'); showDone();
+    } catch (ex) { busy = false; toast(ex.message, true); }
   });
 }
 
@@ -167,7 +193,7 @@ export async function showMine() {
       <div class="dayh"><span>${esc(dayLabel(day))}</span><span>${money(xs.reduce((a, x) => a + x.amount_cents, 0))}</span></div>
       <div class="rows">${xs.map((x) => `<div class="row">
         <div class="dot" style="--c:${esc(x.color)}">${catIcon(x.icon)}</div>
-        <div class="t">${esc(x.category)}<small>${time(x.created_at)}</small></div>
+        <div class="t">${esc(x.category)}<small>${time(x.created_at)}${x.note ? ' · ' + esc(x.note) : ''}</small></div>
         ${recent(x) ? `<button class="mini" data-del="${x.id}">Annulla</button>` : ''}
         <div class="v">${money(x.amount_cents)}</div></div>`).join('')}</div>`).join('')
     : '<p class="empty">Nessuna spesa in questo mese.</p>'}`;

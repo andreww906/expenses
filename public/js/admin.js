@@ -103,7 +103,7 @@ async function summary() {
     <div class="card c12"><h3>Elenco spese${s.expenses.length >= 500 ? ' (ultime 500)' : ''}</h3>${s.expenses.length ? `<div class="scroll"><table class="stack">
       <thead><tr><th>Quando</th><th>Utente</th><th>Categoria</th><th class="n">Importo</th><th></th></tr></thead><tbody>
       ${s.expenses.map((x) => `<tr><td>${esc(dayLabel(x.day))}, ${time(x.created_at)}</td><td>${esc(x.user)}</td>
-        <td><span class="tag" style="--c:${esc(x.color)}"><i></i>${esc(x.category)}</span></td><td class="n"><b>${money(x.amount_cents)}</b></td>
+        <td><span class="tag" style="--c:${esc(x.color)}"><i></i>${esc(x.category)}</span>${x.note ? `<div class="tnote">${esc(x.note)}</div>` : ''}</td><td class="n"><b>${money(x.amount_cents)}</b></td>
         <td class="n"><button class="mini" data-del="${x.id}">Elimina</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Nessuna spesa nel periodo.</p>'}</div>
   </div>`;
 

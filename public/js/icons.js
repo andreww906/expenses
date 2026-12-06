@@ -32,6 +32,7 @@ export const UI = {
   right: '<path d="M9 6l6 6-6 6"/>',
   up: '<path d="M6 15l6-6 6 6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
+  note: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
   dl: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',
 };
 

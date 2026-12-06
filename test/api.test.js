@@ -129,6 +129,21 @@ test('cambio password: la vecchia smette di funzionare', async () => {
   assert.equal((await anon('POST', '/api/login', { password: 'anna-nuova' })).status, 200);
 });
 
+test('nota: l\'utente la scrive sulle proprie spese, l\'admin la vede', async () => {
+  await anna('POST', '/api/login', { password: 'anna-nuova' });
+  const cats = (await anna('GET', '/api/categories')).data.categories;
+  const e = (await anna('POST', '/api/expenses', { amount_cents: 4200, category_id: cats[0].id })).data.expense;
+  const r = await anna('PUT', `/api/expenses/${e.id}/note`, { note: '  pizza   con amici ' });
+  assert.equal(r.status, 200); assert.equal(r.data.note, 'pizza con amici');
+  assert.equal((await anna('PUT', `/api/expenses/${e.id}/note`, { note: 'x'.repeat(201) })).status, 400);
+  const other = client(); await other('POST', '/api/login', { password: '4821' });
+  assert.equal((await other('PUT', `/api/expenses/${e.id}/note`, { note: 'hack' })).status, 403);
+  assert.equal((await anna('GET', '/api/expenses/mine')).data.expenses.find((x) => x.id === e.id).note, 'pizza con amici');
+  assert.equal((await admin('GET', '/api/admin/summary')).data.expenses.find((x) => x.id === e.id).note, 'pizza con amici');
+  assert.match((await admin('GET', '/api/admin/export.csv')).data, /42,00;pizza con amici/);
+  assert.equal((await anna('PUT', `/api/expenses/${e.id}/note`, { note: '' })).data.note, null);
+});
+
 test('richieste da altra origine e senza JSON rifiutate', async () => {
   const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: '{"password":"x"}' });
   assert.equal(r.status, 403);
