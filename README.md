@@ -50,6 +50,13 @@ docker run --rm -v spese_spese-data:/data -v "$PWD":/backup alpine tar czf /back
 Se l'app è raggiungibile da Internet, mettila dietro un reverse proxy con HTTPS (Caddy, Nginx, Traefik)
 e imposta `SECURE_COOKIE: "1"` in `docker-compose.yml`.
 
+### NAS UGREEN (immagine da GitHub)
+
+A ogni push GitHub Actions esegue i test, costruisce l'immagine e la pubblica su
+`ghcr.io/andreww906/expenses` (`latest` = branch principale). Sul NAS crea un Progetto nell'app Docker
+con il contenuto di `docker-compose.nas.yml`. Per aggiornare basta riavviare/ridistribuire il Progetto
+(o `docker compose pull && docker compose up -d`): i dati restano nel volume `spese-data`.
+
 ## Login con sola password
 
 La password identifica l'utente, quindi ogni utente deve averne una diversa: l'app rifiuta una password

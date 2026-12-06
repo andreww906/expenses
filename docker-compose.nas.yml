@@ -1,0 +1,17 @@
+# Compose per NAS UGREEN (app Docker > Progetto): usa l'immagine già pronta su GitHub.
+services:
+  spese:
+    image: ghcr.io/andreww906/expenses:latest
+    pull_policy: always        # a ogni riavvio del Progetto scarica l'ultima versione
+    container_name: spese
+    restart: unless-stopped
+    ports:
+      - "3000:3000"            # cambia il primo numero se la porta 3000 è già occupata
+    environment:
+      TZ_APP: Europe/Rome
+      SECURE_COOKIE: ""        # "1" se la apri da Internet tramite HTTPS
+    volumes:
+      - spese-data:/data       # database e chiave: non cancellare questo volume
+
+volumes:
+  spese-data:
