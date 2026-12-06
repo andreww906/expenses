@@ -24,9 +24,7 @@ svg{display:block}
 /* ---------- schermate a tutto schermo (inserimento) ---------- */
 .full{height:100dvh;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.scr{flex:1;display:flex;flex-direction:column;min-height:0;animation:in .2s ease-out}
-@keyframes in{from{opacity:0;transform:translateY(10px)}}
-@media(prefers-reduced-motion:reduce){.scr{animation:none}}
+.scr{flex:1;display:flex;flex-direction:column;min-height:0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;min-height:64px}
 .hello{font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hello small{display:block;font-weight:500;color:var(--muted);font-size:14px}
@@ -100,8 +98,14 @@ button.row:active{background:var(--soft)}
 /* ---------- le mie spese ---------- */
 .page{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px 32px}
-.monthnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px}
-.monthnav b{font-size:18px;text-transform:capitalize}
+.ptitle{margin:0;font-size:26px;font-weight:800;line-height:1.1}
+/* selettore del mese: una barra unica, diversa dal tasto "indietro" */
+.monthbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;background:var(--card);border-radius:18px;padding:6px;box-shadow:var(--shadow);margin:10px 0 4px}
+.monthbar b{text-align:center;font-size:18px;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.monthbar button{display:flex;align-items:center;gap:2px;height:44px;padding:0 12px;border-radius:13px;background:var(--bg);font-weight:700;font-size:15px;color:var(--muted);white-space:nowrap}
+.monthbar button svg{width:18px;height:18px}
+.monthbar button:active{background:var(--soft)}
+.monthbar button:disabled{visibility:hidden}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow)}
 .iconbtn svg{width:22px;height:22px}
 .iconbtn:disabled{opacity:.35}

@@ -6,6 +6,7 @@ const root = () => document.getElementById('root');
 const amount = { int: '', dec: null };
 let last = null; // ultima spesa inserita (per "Annulla")
 let mineMonth = monthKey();
+let mineScroll = 0; // posizione dell'elenco, ripristinata tornando dalla scheda di una spesa
 
 const cents = () => (+amount.int || 0) * 100 + (amount.dec === null ? 0 : +(amount.dec + '00').slice(0, 2));
 const grp = (s) => (s || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -202,7 +203,7 @@ function showEdit() {
         <button class="go danger" id="edel">${svg(UI.trash)}Elimina spesa</button>
       </div>
     </div></section>`);
-  document.getElementById('back').addEventListener('click', () => { edit = null; showMine(); });
+  document.getElementById('back').addEventListener('click', () => { edit = null; showMine(mineMonth, true); });
   document.getElementById('eamt').addEventListener('click', () => { setAmount(e.amount_cents); showAmount(); });
   document.getElementById('ecat').addEventListener('click', showCategory);
   document.getElementById('enote').addEventListener('click', () => showNote(e, showEdit));
@@ -214,41 +215,43 @@ function showEdit() {
 }
 
 // ---------- le mie spese ----------
-export async function showMine() {
-  edit = null;
-  show('mine', `<div class="wrap"><div class="top" style="padding-inline:0">
-      <a class="round" href="#nuova" aria-label="Torna all'inserimento">${svg(UI.back)}</a>
-      <a class="pill" href="#nuova">${svg(UI.plus)}Nuova spesa</a></div>
-    <div class="monthnav">
-      <button class="iconbtn" id="pm" aria-label="Mese precedente">${svg(UI.left)}</button>
-      <b id="ml">${monthLabel(mineMonth)}</b>
-      <button class="iconbtn" id="nm" aria-label="Mese successivo" ${mineMonth >= monthKey() ? 'disabled' : ''}>${svg(UI.right)}</button>
-    </div>
-    <div id="mlist"><p class="empty">Carico…</p></div>
-    <button class="outbtn" id="out">${svg(UI.out)}Esci</button>
-  </div>`, 'page');
-  document.getElementById('pm').addEventListener('click', () => { mineMonth = shiftMonth(mineMonth, -1); showMine(); });
-  document.getElementById('nm').addEventListener('click', () => { mineMonth = shiftMonth(mineMonth, 1); showMine(); });
-  document.getElementById('out').addEventListener('click', () => window.dispatchEvent(new Event('spese:dologout')));
+// I dati vengono caricati prima di cambiare schermata, così non si vede una pagina vuota.
+const shortMonth = (key) => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('it-IT', { month: 'short' }).replace('.', ''); };
+export async function showMine(month = mineMonth, keepScroll = false) {
   let r;
-  try { r = await api(`/api/expenses/mine?month=${mineMonth}`); } catch (e) { return toast(e.message, true); }
-  if (view !== 'mine') return;
+  try { r = await api(`/api/expenses/mine?month=${month}`); } catch (e) { return toast(e.message, true); }
+  if (location.hash !== '#mie') return; // nel frattempo l'utente è andato altrove
+  mineMonth = month; edit = null;
   const byDay = new Map();
   r.expenses.forEach((x) => { if (!byDay.has(x.day)) byDay.set(x.day, []); byDay.get(x.day).push(x); });
-  const list = document.getElementById('mlist');
-  list.innerHTML = `
+  const prev = shiftMonth(mineMonth, -1), next = shiftMonth(mineMonth, 1);
+  show('mine', `<div class="wrap">
+    <div class="top" style="padding-inline:0"><h1 class="ptitle">Le mie spese</h1>
+      <a class="pill" href="#nuova">${svg(UI.plus)}Nuova spesa</a></div>
+    <div class="monthbar" role="group" aria-label="Mese">
+      <button id="pm" aria-label="Mese precedente: ${esc(monthLabel(prev))}">${svg(UI.left)}${esc(shortMonth(prev))}</button>
+      <b>${esc(monthLabel(mineMonth))}</b>
+      <button id="nm" aria-label="Mese successivo: ${esc(monthLabel(next))}" ${mineMonth >= monthKey() ? 'disabled' : ''}>${esc(shortMonth(next))}${svg(UI.right)}</button>
+    </div>
     <div class="hero">${money(r.total)}</div>
-    <div style="color:var(--muted)">${r.expenses.length} ${r.expenses.length === 1 ? 'spesa' : 'spese'} in ${esc(monthLabel(mineMonth))}${r.expenses.length ? ' · tocca una spesa per modificarla' : ''}</div>
-    ${r.expenses.length ? [...byDay].map(([day, xs]) => `
+    <div style="color:var(--muted)">${r.expenses.length} ${r.expenses.length === 1 ? 'spesa' : 'spese'}${r.expenses.length ? ' · tocca una spesa per modificarla' : ''}</div>
+    <div id="mlist">${r.expenses.length ? [...byDay].map(([day, xs]) => `
       <div class="dayh"><span>${esc(dayLabel(day))}</span><span>${money(xs.reduce((a, x) => a + x.amount_cents, 0))}</span></div>
       <div class="rows">${xs.map((x) => `<button class="row" data-open="${x.id}">
         <div class="dot" style="--c:${esc(x.color)}">${catIcon(x.icon)}</div>
         <div class="t">${esc(x.category)}<small>${time(x.created_at)}${x.note ? ' · ' + esc(x.note) : ''}</small></div>
         <div class="v">${money(x.amount_cents)}</div>${svg(UI.right, 'chev')}</button>`).join('')}</div>`).join('')
-    : '<p class="empty">Nessuna spesa in questo mese.</p>'}`;
-  list.addEventListener('click', (e) => {
+    : '<p class="empty">Nessuna spesa in questo mese.</p>'}</div>
+    <button class="outbtn" id="out">${svg(UI.out)}Esci</button>
+  </div>`, 'page');
+  window.scrollTo(0, keepScroll ? mineScroll : 0);
+  document.getElementById('pm').addEventListener('click', () => showMine(prev));
+  document.getElementById('nm').addEventListener('click', () => showMine(next));
+  document.getElementById('out').addEventListener('click', () => window.dispatchEvent(new Event('spese:dologout')));
+  document.getElementById('mlist').addEventListener('click', (e) => {
     const b = e.target.closest('[data-open]'); if (!b) return;
-    const x = r.expenses.find((y) => y.id === +b.dataset.open);
+    mineScroll = window.scrollY;
+    const x = r.expenses.find((z) => z.id === +b.dataset.open);
     edit = { id: x.id, amount_cents: x.amount_cents, created_at: x.created_at, day: x.day, note: x.note,
       category: { id: x.category_id, name: x.category, color: x.color, icon: x.icon } };
     showEdit();

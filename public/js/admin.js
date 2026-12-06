@@ -12,6 +12,13 @@ const main = () => document.getElementById('amain');
 export function showAdmin(hash) {
   tab = hash;
   const tabs = [['admin', 'Riepilogo'], ['admin-utenti', 'Utenti'], ['admin-categorie', 'Categorie']];
+  // l'intestazione resta al suo posto cambiando scheda: si aggiorna solo il contenuto
+  if (root().querySelector('.ahead')) {
+    root().querySelectorAll('.tabs a').forEach((a) => {
+      if (a.getAttribute('href') === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    return ({ admin: summary, 'admin-utenti': users, 'admin-categorie': categories })[tab]();
+  }
   root().className = 'adm';
   root().innerHTML = `<header class="ahead"><div class="hin">
       <div class="brand">Spese<small>Amministrazione · ${esc(state.user.name)}</small></div>
