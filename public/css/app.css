@@ -16,13 +16,14 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,-app
 button,input,select{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}
+input,select,textarea{font-size:max(16px,1em)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 svg{display:block}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* ---------- schermate a tutto schermo (inserimento) ---------- */
-.full{height:100dvh;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;
+.full{height:var(--app-h,100dvh);display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .scr{flex:1;display:flex;flex-direction:column;min-height:0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;min-height:64px}
@@ -52,7 +53,7 @@ svg{display:block}
 .cat:active{transform:scale(.97);background:color-mix(in srgb,var(--c) 24%,#fff)}
 .catamt{font-size:28px;font-weight:800}
 
-.center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:24px;width:100%;max-width:480px;margin:0 auto}
+.center{flex:1;display:flex;flex-direction:column;justify-content:safe center;overflow-y:auto;gap:18px;padding:24px;width:100%;max-width:480px;margin:0 auto}
 .center h1{margin:0;font-size:46px;line-height:1.05;font-weight:800}
 .center p{margin:0;color:var(--muted)}
 .field{width:100%;height:76px;border:2px solid var(--line);border-radius:20px;background:var(--card);font-size:26px;text-align:center;padding:0 16px}
@@ -72,9 +73,9 @@ svg{display:block}
 .go svg{width:26px;height:26px}
 .done .go.note{margin-top:12px}
 .notetxt{font-size:18px;max-width:420px;background:var(--card);border-radius:16px;padding:10px 16px;box-shadow:var(--shadow);overflow-wrap:anywhere}
-.notebox{flex:1;display:flex;flex-direction:column;gap:10px;padding:8px 16px 0;width:100%;max-width:640px;margin:0 auto}
+.notebox{flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;padding:8px 16px 0;width:100%;max-width:640px;margin:0 auto}
 .notebox .lbl{font-size:15px;color:var(--muted);font-weight:700}
-.notearea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:20px;background:var(--card);font:inherit;font-size:22px;padding:14px 16px;resize:none;user-select:text;-webkit-user-select:text}
+.notearea{width:100%;min-height:110px;flex:0 1 150px;border:2px solid var(--line);border-radius:20px;background:var(--card);font:inherit;font-size:22px;padding:14px 16px;resize:none;user-select:text;-webkit-user-select:text}
 .notearea:focus{border-color:var(--ink);outline:0}
 .cnt{text-align:right;color:var(--muted);font-size:14px}
 .notebox .go{margin:6px 0 16px}
@@ -168,7 +169,7 @@ a.go{text-decoration:none}
 .seg{display:inline-flex;background:var(--card);border-radius:22px;padding:3px;box-shadow:var(--shadow)}
 .seg button{padding:8px 14px;border-radius:19px;font-weight:700;font-size:14px;color:var(--muted)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.sel{height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:15px;font-weight:700}
+.sel{height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;font-weight:700}
 .per{display:inline-flex;align-items:center;gap:6px}
 .per b{min-width:9.5em;text-align:center;text-transform:capitalize}
 .btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:22px;font-weight:700;background:var(--card);box-shadow:var(--shadow);text-decoration:none;color:inherit;white-space:nowrap}

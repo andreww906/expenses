@@ -34,4 +34,15 @@ window.addEventListener('spese:dologout', async () => {
   try { await api('/api/logout', { method: 'POST', body: {} }); } catch { /* già uscito */ }
   state.user = null; history.replaceState(null, '', location.pathname); showLogin(false);
 });
+// Altezza utile dello schermo: con la tastiera aperta l'area visibile si riduce e le schermate
+// a tutto schermo si accorciano, così i tasti (es. "Salva nota") restano raggiungibili.
+{
+  const vv = window.visualViewport;
+  const setH = () => {
+    document.documentElement.style.setProperty('--app-h', `${Math.round(vv ? vv.height : window.innerHeight)}px`);
+    if (vv && document.querySelector('#root.full')) window.scrollTo(0, 0); // iOS sposta la pagina sotto la tastiera
+  };
+  (vv || window).addEventListener('resize', setH);
+  setH();
+}
 boot();
