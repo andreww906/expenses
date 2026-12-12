@@ -93,6 +93,35 @@ svg{display:block}
 button.row{width:100%;text-align:left;background:none;font:inherit;color:inherit}
 button.row:active{background:var(--soft)}
 .row .chev{width:18px;height:18px;color:var(--muted);flex:none}
+.projrow{padding:0 16px 4px}
+.projchip{display:inline-flex;align-items:center;gap:8px;height:44px;max-width:100%;padding:0 14px;border-radius:14px;background:#e3f8ee;color:#0b4d31;font-weight:800;font-size:16px}
+.projchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.projchip svg{width:20px;height:20px;flex:none}.projchip .dn{width:18px;height:18px;opacity:.7}
+.projchip:active{background:#cdf2df}
+.wrap .projchip{margin-top:2px}
+.catamt small{display:block;font-size:14px;font-weight:700;color:var(--muted);text-align:right}
+.plist{flex:1;display:flex;flex-direction:column;gap:12px;padding:4px 16px 16px;overflow:auto}
+.pitem{display:flex;align-items:center;gap:14px;min-height:76px;padding:0 20px;border-radius:var(--r);background:var(--card);box-shadow:var(--shadow);font-size:22px;font-weight:800;text-align:left}
+.pitem svg{width:28px;height:28px;flex:none;color:var(--muted)}
+.pitem span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pitem.cur{background:#e3f8ee;outline:3px solid var(--go);outline-offset:-3px}
+.pitem .ck{color:#0b4d31}
+.pitem:active{transform:scale(.98)}
+a.go{text-decoration:none}
+.checks{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.checks legend{font-size:14px;font-weight:700;color:var(--muted);padding:0;margin-bottom:6px}
+.chk{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px!important;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:var(--card);font-size:15px!important;color:var(--ink)!important;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#0aac23;margin:0}
+.chk:has(input:checked){background:#e3f8ee;border-color:#9fe3c2}
+.muted{color:var(--muted);font-size:14px}
+.phead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.phead h3{display:flex;align-items:center;gap:8px;font-size:20px}
+.pic{width:22px;height:22px;color:#0aac23}
+.members{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.prow.off{opacity:.6}
+.prow .edit{margin-top:14px}
+.lab{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--muted);max-width:420px}
+.hb .nm small.pj{font-weight:500;color:var(--muted);font-size:12px;margin-left:4px}
 .link{color:var(--muted);font-weight:700;text-decoration:underline;padding:12px;min-height:44px}
 
 /* ---------- le mie spese ---------- */
@@ -169,7 +198,7 @@ button.row:active{background:var(--soft)}
 .cols .c:first-child .tip{left:0;transform:none}.cols .c:last-child .tip{left:auto;right:0;transform:none}
 
 .hbars{display:flex;flex-direction:column;gap:12px}
-.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;width:100%;padding:2px 0;border-radius:8px}
+.hb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;width:100%;padding:2px 0;border-radius:8px}
 button.hb:hover .tr i{filter:brightness(.92)}
 .hb .nm{display:flex;align-items:center;gap:8px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hb .nm svg{width:18px;height:18px;flex:none;color:color-mix(in srgb,var(--c) 85%,#000)}

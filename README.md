@@ -5,8 +5,11 @@ Webapp per il controllo delle spese.
 - **Utenti**: entrano con la sola password e inseriscono una spesa in due schermate a tutto schermo
   (importo → categoria). Con il tasto piccolo «Le mie spese» vedono solo le proprie, mese per mese,
   e possono annullare una spesa appena inserita (entro 10 minuti).
+- **Progetti**: l'amministratore crea i progetti (es. Casa, Viaggio), ognuno con le sue categorie, e li
+  assegna agli utenti. L'utente passa da un progetto all'altro con il tasto in alto; resta selezionato
+  l'ultimo usato, anche su un altro dispositivo. Gli amministratori vedono tutti i progetti.
 - **Amministratore**: dashboard con riepilogo (mese/anno, filtri per utente e categoria, andamento,
-  ripartizione, elenco, esportazione CSV), gestione utenti e gestione categorie (nome, colore, icona,
+  ripartizione, elenco, esportazione CSV, filtro per progetto), gestione progetti, utenti e gestione categorie (nome, colore, icona,
   ordine, nascondi/mostra).
 
 ## Avvio

@@ -1,5 +1,10 @@
 // Funzioni comuni: chiamate API, formattazione, avvisi.
-export const state = { user: null, categories: [] };
+export const state = { user: null, projects: [], projectId: null, categories: [] };
+// dati di /api/me (anche dopo login, setup e cambio progetto)
+export function applyMe(r) {
+  state.user = r.user; state.projects = r.projects || []; state.projectId = r.project_id;
+}
+export const currentProject = () => state.projects.find((p) => p.id === state.projectId) || null;
 
 export async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(path, {

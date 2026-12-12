@@ -43,12 +43,12 @@ test('primo avvio: crea amministratore una sola volta', async () => {
 });
 
 test('password unica: non si possono creare due utenti con la stessa', async () => {
-  assert.equal((await admin('POST', '/api/admin/users', { name: 'Anna', password: 'anna-secret' })).status, 200);
-  assert.equal((await admin('POST', '/api/admin/users', { name: 'Bruno', password: 'bruno-secret' })).status, 200);
+  assert.equal((await admin('POST', '/api/admin/users', { name: 'Anna', password: 'anna-secret', project_ids: [1] })).status, 200);
+  assert.equal((await admin('POST', '/api/admin/users', { name: 'Bruno', password: 'bruno-secret', project_ids: [1] })).status, 200);
   const dup = await admin('POST', '/api/admin/users', { name: 'Carlo', password: 'anna-secret' });
   assert.equal(dup.status, 400); assert.match(dup.data.error, /già usata/);
   assert.equal((await admin('POST', '/api/admin/users', { name: 'Corto', password: '123' })).status, 400);
-  assert.equal((await admin('POST', '/api/admin/users', { name: 'Pin', password: '4821' })).status, 200);
+  assert.equal((await admin('POST', '/api/admin/users', { name: 'Pin', password: '4821', project_ids: [1] })).status, 200);
 });
 
 test('login con sola password identifica l\'utente', async () => {
@@ -106,13 +106,13 @@ test('amministratore: riepilogo per categoria e utente', async () => {
   const annaId = users.find((u) => u.name === 'Anna').id;
   assert.equal((await admin('GET', `/api/admin/summary?user=${annaId}`)).data.total, 2050);
   const csv = await admin('GET', '/api/admin/export.csv');
-  assert.match(csv.data, /Anna;Spesa;12,50/);
+  assert.match(csv.data, /Anna;Principale;Spesa;12,50/);
 });
 
 test('amministratore: categorie', async () => {
-  const add = await admin('POST', '/api/admin/categories', { name: 'Animali', color: '#257de0', icon: 'paw' });
+  const add = await admin('POST', '/api/admin/categories', { name: 'Animali', color: '#257de0', icon: 'paw', project_id: 1 });
   assert.equal(add.status, 200);
-  assert.equal((await admin('POST', '/api/admin/categories', { name: 'X', color: 'red', icon: 'paw' })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/categories', { name: 'X', color: 'red', icon: 'paw', project_id: 1 })).status, 400);
   assert.equal((await anna('GET', '/api/categories')).data.categories.length, 9);
   await admin('PATCH', `/api/admin/categories/${add.data.id}`, { active: false });
   assert.equal((await anna('GET', '/api/categories')).data.categories.length, 8);
@@ -154,6 +154,61 @@ test('nota: l\'utente la scrive sulle proprie spese, l\'admin la vede', async ()
   assert.equal((await admin('GET', '/api/admin/summary')).data.expenses.find((x) => x.id === e.id).note, 'pizza con amici');
   assert.match((await admin('GET', '/api/admin/export.csv')).data, /42,00;pizza con amici/);
   assert.equal((await anna('PUT', `/api/expenses/${e.id}/note`, { note: '' })).data.note, null);
+});
+
+test('progetti: creazione, assegnazione, categorie separate e ultimo usato', async () => {
+  const users = (await admin('GET', '/api/admin/users')).data.users;
+  const annaId = users.find((u) => u.name === 'Anna').id;
+  // nuovo progetto con categorie predefinite, assegnato solo ad Anna
+  const pr = await admin('POST', '/api/admin/projects', { name: 'Viaggio', user_ids: [annaId] });
+  assert.equal(pr.status, 200);
+  const vid = pr.data.id;
+  await anna('POST', '/api/login', { password: 'anna-nuova' });
+  const me = (await anna('GET', '/api/me')).data;
+  assert.deepEqual(me.projects.map((p) => p.name).sort(), ['Principale', 'Viaggio']);
+  // le categorie del progetto Viaggio sono sue, diverse da quelle di Principale
+  const vc = (await anna('GET', `/api/categories?project=${vid}`)).data.categories;
+  const pc = (await anna('GET', '/api/categories?project=1')).data.categories;
+  assert.equal(vc.length, 8);
+  assert.ok(vc.every((c) => !pc.some((x) => x.id === c.id)));
+  // una categoria aggiunta a Viaggio non compare in Principale
+  await admin('POST', '/api/admin/categories', { name: 'Hotel', color: '#257de0', icon: 'home', project_id: vid });
+  assert.ok((await anna('GET', `/api/categories?project=${vid}`)).data.categories.some((c) => c.name === 'Hotel'));
+  assert.ok(!(await anna('GET', '/api/categories?project=1')).data.categories.some((c) => c.name === 'Hotel'));
+  // inserendo una spesa nel progetto Viaggio diventa il progetto corrente
+  const e = (await anna('POST', '/api/expenses', { amount_cents: 9900, category_id: vc[0].id })).data.expense;
+  assert.equal(e.project.id, vid);
+  assert.equal((await anna('GET', '/api/me')).data.project_id, vid);
+  assert.equal((await anna('GET', '/api/expenses/mine')).data.total, 9900); // solo il progetto attivo
+  // non può spostare la spesa su una categoria di un altro progetto
+  assert.equal((await anna('PATCH', `/api/expenses/${e.id}`, { category_id: pc[0].id })).status, 400);
+  // cambio manuale del progetto corrente
+  assert.equal((await anna('PUT', '/api/me/project', { project_id: 1 })).data.project_id, 1);
+  // Bruno-like: un utente non assegnato non vede né usa il progetto
+  const pin = client(); await pin('POST', '/api/login', { password: '4821' });
+  assert.deepEqual((await pin('GET', '/api/me')).data.projects.map((p) => p.id), [1]);
+  assert.equal((await pin('GET', `/api/categories?project=${vid}`)).status, 403);
+  assert.equal((await pin('POST', '/api/expenses', { amount_cents: 100, category_id: vc[0].id })).status, 403);
+  assert.equal((await pin('PUT', '/api/me/project', { project_id: vid })).status, 403);
+  // riepilogo filtrato per progetto
+  const s = (await admin('GET', `/api/admin/summary?project=${vid}`)).data;
+  assert.equal(s.total, 9900); assert.equal(s.byProject[0].name, 'Viaggio');
+  assert.match((await admin('GET', '/api/admin/export.csv')).data, /Anna;Viaggio;Spesa;99,00/);
+  // archiviato: sparisce per l'utente, il progetto corrente torna valido
+  await anna('PUT', '/api/me/project', { project_id: vid });
+  await admin('PATCH', `/api/admin/projects/${vid}`, { active: false });
+  const me2 = (await anna('GET', '/api/me')).data;
+  assert.deepEqual(me2.projects.map((p) => p.id), [1]); assert.equal(me2.project_id, 1);
+  // con spese non si elimina; un progetto vuoto sì
+  assert.equal((await admin('DELETE', `/api/admin/projects/${vid}`)).status, 400);
+  const empty = (await admin('POST', '/api/admin/projects', { name: 'Vuoto', copy_from: 1 })).data.id;
+  assert.equal((await admin('GET', `/api/admin/categories?project=${empty}`)).data.categories.length,
+    (await admin('GET', '/api/admin/categories?project=1')).data.categories.filter((c) => c.active).length);
+  assert.equal((await admin('DELETE', `/api/admin/projects/${empty}`)).status, 200);
+  // utente: assegnazione progetti dalla scheda utente
+  await admin('PATCH', `/api/admin/users/${annaId}`, { project_ids: [] });
+  assert.deepEqual((await anna('GET', '/api/me')).data.projects, []);
+  await admin('PATCH', `/api/admin/users/${annaId}`, { project_ids: [1] });
 });
 
 test('richieste da altra origine e senza JSON rifiutate', async () => {

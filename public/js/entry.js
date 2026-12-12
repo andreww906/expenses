@@ -1,5 +1,5 @@
 // Schermate dell'utente: accesso, importo, categoria, conferma, "le mie spese".
-import { state, api, esc, money, time, buzz, toast, ask, monthKey, shiftMonth, monthLabel, dayLabel, todayKey } from './core.js';
+import { state, api, applyMe, currentProject, esc, money, time, buzz, toast, ask, monthKey, shiftMonth, monthLabel, dayLabel, todayKey } from './core.js';
 import { svg, UI, catIcon } from './icons.js';
 
 const root = () => document.getElementById('root');
@@ -56,7 +56,7 @@ export function showLogin(setup = false) {
         if (!pw) { err.textContent = 'Scrivi la password'; return; }
         r = await api('/api/login', { method: 'POST', body: { password: pw } });
       }
-      state.user = r.user;
+      applyMe(r);
       window.dispatchEvent(new Event('spese:login'));
     } catch (ex) { err.textContent = ex.message; }
   });
@@ -73,10 +73,44 @@ async function saveEdit(body, msg) {
   } catch (ex) { toast(ex.message, true); }
 }
 
+// ---------- progetti ----------
+const multi = () => state.projects.length > 1;
+// tasto per cambiare progetto (solo se l'utente ne ha più di uno)
+const projChip = () => (multi()
+  ? `<button class="projchip" id="proj" aria-label="Progetto: ${esc(currentProject()?.name || '')}. Cambia progetto">${svg(UI.folder)}<span>${esc(currentProject()?.name || '')}</span>${svg(UI.down, 'dn')}</button>`
+  : '');
+const bindChip = (back) => document.getElementById('proj')?.addEventListener('click', () => showProjects(back));
+
+function showProjects(back) {
+  show('projects', `<section class="scr">
+    <div class="top"><button class="round" id="back" aria-label="Indietro">${svg(UI.back)}</button><span class="catamt">Scegli il progetto</span></div>
+    <div class="plist">${state.projects.map((p) => `<button class="pitem ${p.id === state.projectId ? 'cur' : ''}" data-p="${p.id}">
+      ${svg(UI.folder)}<span>${esc(p.name)}</span>${p.id === state.projectId ? svg(UI.check, 'ck') : ''}</button>`).join('')}</div>
+  </section>`);
+  document.getElementById('back').addEventListener('click', back);
+  root().querySelector('.plist').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-p]'); if (!b) return;
+    buzz();
+    const id = +b.dataset.p;
+    if (id === state.projectId) return back();
+    try { applyMe(await api('/api/me/project', { method: 'PUT', body: { project_id: id } })); state.categories = []; back(); }
+    catch (ex) { toast(ex.message, true); }
+  });
+}
+
 // ---------- importo ----------
 export function showAmount() {
   if (location.hash !== '#mie') edit = null; // la modifica avviene solo da "Le mie spese"
   const u = state.user;
+  if (!edit && !state.projects.length) {
+    show('amount', `<section class="scr"><div class="done">
+      <div class="big" style="font-size:28px">Nessun progetto</div>
+      <div class="sub">Non sei assegnato a nessun progetto. Chiedi all'amministratore di aggiungerti.</div>
+      ${u.role === 'admin' ? `<a class="go" href="#admin-progetti">Crea un progetto</a>` : ''}
+      <button class="link" id="out">Esci</button></div></section>`);
+    document.getElementById('out').addEventListener('click', () => window.dispatchEvent(new Event('spese:dologout')));
+    return;
+  }
   show('amount', `<section class="scr">
     ${edit ? `<div class="top"><button class="round" id="back" aria-label="Indietro">${svg(UI.back)}</button><span class="catamt">Modifica importo</span></div>`
     : `<div class="top">
@@ -85,7 +119,7 @@ export function showAmount() {
         ${u.role === 'admin' ? `<a class="pill" href="#admin">${svg(UI.chart)}Dashboard</a>` : ''}
         <a class="pill" href="#mie">${svg(UI.list)}Le mie spese</a>
       </div>
-    </div>`}
+    </div>${multi() ? `<div class="projrow">${projChip()}</div>` : ''}`}
     <div class="disp"><div class="lbl">Importo</div><div class="amt" id="amt" aria-live="polite">${amtHTML()}</div></div>
     <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'del'].map((k) =>
       `<button data-k="${k}" aria-label="${k === 'del' ? 'Cancella' : k}">${k === 'del' ? svg(UI.del) : k}</button>`).join('')}</div>
@@ -94,7 +128,8 @@ export function showAmount() {
   root().querySelector('.keys').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) key(b.dataset.k); });
   document.getElementById('next').addEventListener('click', amountNext);
   if (edit) { document.getElementById('back').addEventListener('click', showEdit); return; }
-  api('/api/expenses/mine').then((r) => {
+  bindChip(showAmount);
+  api(`/api/expenses/mine?project=${state.projectId}`).then((r) => {
     const t = r.expenses.filter((x) => x.day === todayKey()).reduce((a, x) => a + x.amount_cents, 0);
     const el = document.getElementById('today'); if (el) el.textContent = `Oggi ${money(t)} · mese ${money(r.total)}`;
   }).catch(() => {});
@@ -120,12 +155,14 @@ function key(k) {
 
 // ---------- categoria ----------
 async function showCategory() {
-  try { state.categories = (await api('/api/categories')).categories; } catch (e) { if (!state.categories.length) return toast(e.message, true); }
-  const cats = state.categories;
+  const pid = edit ? edit.project.id : state.projectId;
+  let cats;
+  try { cats = (await api(`/api/categories?project=${pid}`)).categories; } catch (e) { return toast(e.message, true); }
   const cur = edit ? edit.category.id : null;
   show('category', `<section class="scr">
     <div class="top"><button class="round" id="back" aria-label="Indietro">${svg(UI.back)}</button>
-      <span class="catamt">${edit ? 'Modifica categoria' : money(cents())}</span></div>
+      <span class="catamt">${edit ? 'Modifica categoria' : money(cents())}${!edit && multi() ? `<small>${esc(currentProject()?.name || '')}</small>` : ''}</span></div>
+    ${cats.length ? '' : '<p class="empty">Questo progetto non ha categorie attive. Chiedi all\'amministratore di aggiungerle.</p>'}
     <div class="cats ${cats.length > 10 ? 'many' : ''}">${cats.map((c, i) =>
       `<button class="cat ${c.id === cur ? 'cur' : ''}" data-i="${i}" style="--c:${esc(c.color)}" ${c.id === cur ? 'aria-current="true"' : ''}>${catIcon(c.icon)}<span>${esc(c.name)}</span></button>`).join('')}</div>
   </section>`);
@@ -149,7 +186,7 @@ function showDone() {
   show('done', `<section class="scr"><div class="done">
     <div class="ok">${svg(UI.check)}</div>
     <div class="big">${money(e.amount_cents)}</div>
-    <div class="sub">${esc(e.category.name)} · alle ${time(e.created_at)}</div>
+    <div class="sub">${esc(e.category.name)}${multi() ? ' · ' + esc(e.project.name) : ''} · alle ${time(e.created_at)}</div>
     ${e.note ? `<div class="notetxt">${esc(e.note)}</div>` : ''}
     <button class="go" id="again">Nuova spesa</button>
     <button class="go note" id="note">${svg(UI.note)}${e.note ? 'Modifica nota' : 'Aggiungi nota'}</button>
@@ -219,7 +256,7 @@ function showEdit() {
 const shortMonth = (key) => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('it-IT', { month: 'short' }).replace('.', ''); };
 export async function showMine(month = mineMonth, keepScroll = false) {
   let r;
-  try { r = await api(`/api/expenses/mine?month=${month}`); } catch (e) { return toast(e.message, true); }
+  try { r = await api(`/api/expenses/mine?month=${month}&project=${state.projectId}`); } catch (e) { return toast(e.message, true); }
   if (location.hash !== '#mie') return; // nel frattempo l'utente è andato altrove
   mineMonth = month; edit = null;
   const byDay = new Map();
@@ -228,6 +265,7 @@ export async function showMine(month = mineMonth, keepScroll = false) {
   show('mine', `<div class="wrap">
     <div class="top" style="padding-inline:0"><h1 class="ptitle">Le mie spese</h1>
       <a class="pill" href="#nuova">${svg(UI.plus)}Nuova spesa</a></div>
+    ${projChip()}
     <div class="monthbar" role="group" aria-label="Mese">
       <button id="pm" aria-label="Mese precedente: ${esc(monthLabel(prev))}">${svg(UI.left)}${esc(shortMonth(prev))}</button>
       <b>${esc(monthLabel(mineMonth))}</b>
@@ -245,6 +283,7 @@ export async function showMine(month = mineMonth, keepScroll = false) {
     <button class="outbtn" id="out">${svg(UI.out)}Esci</button>
   </div>`, 'page');
   window.scrollTo(0, keepScroll ? mineScroll : 0);
+  bindChip(() => showMine(mineMonth));
   document.getElementById('pm').addEventListener('click', () => showMine(prev));
   document.getElementById('nm').addEventListener('click', () => showMine(next));
   document.getElementById('out').addEventListener('click', () => window.dispatchEvent(new Event('spese:dologout')));
@@ -252,7 +291,7 @@ export async function showMine(month = mineMonth, keepScroll = false) {
     const b = e.target.closest('[data-open]'); if (!b) return;
     mineScroll = window.scrollY;
     const x = r.expenses.find((z) => z.id === +b.dataset.open);
-    edit = { id: x.id, amount_cents: x.amount_cents, created_at: x.created_at, day: x.day, note: x.note,
+    edit = { id: x.id, amount_cents: x.amount_cents, created_at: x.created_at, day: x.day, note: x.note, project: r.project,
       category: { id: x.category_id, name: x.category, color: x.color, icon: x.icon } };
     showEdit();
   });
